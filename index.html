@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mr. Dincer's AP Physics 1 - Unit 1: Kinematics</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #1e3a8a;
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .tab-container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      padding: 1rem;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid #ccc;
+    }
+    .tab-button {
+      padding: 1rem;
+      cursor: pointer;
+      flex: 1;
+      background: #e0e0e0;
+      text-align: center;
+      font-weight: bold;
+      border: none;
+      outline: none;
+    }
+    .tab-button.active {
+      background: #1e3a8a;
+      color: white;
+    }
+    .tab-content {
+      display: none;
+      padding: 2rem 1rem;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    input[type="number"] {
+      width: 100px;
+      padding: 0.5rem;
+      margin-right: 1rem;
+    }
+    label {
+      font-weight: bold;
+    }
+    .input-group {
+      margin-bottom: 1rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 0.5rem;
+      text-align: center;
+    }
+    th {
+      background-color: #1e3a8a;
+      color: white;
+    }
+    #charts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    .chart {
+      flex: 1 1 30%;
+      min-width: 300px;
+      height: 300px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mr. Dincer's AP Physics 1 – Unit 1: Kinematics</h1>
+  </header>
+
+  <div class="tab-container">
+    <div class="tabs">
+      <button class="tab-button active" onclick="showTab('projectile')">Projectile Motion</button>
+      <button class="tab-button" onclick="showTab('vectors')">Vector Addition</button>
+      <button class="tab-button" onclick="showTab('motion')">Motion Graphs</button>
+    </div>
+
+    <div id="projectile" class="tab-content active">
+      <div class="input-group">
+        <label>Initial Speed (m/s):</label>
+        <input type="number" id="speedInput" value="15" />
+        <label>Angle (°):</label>
+        <input type="number" id="angleInput" value="30" />
+        <button onclick="resetProjectile()">Launch</button>
+      </div>
+      <div id="projectileCanvas"></div>
+      <div>
+        <h3>Live Data</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Time (s)</th>
+              <th>x (m)</th>
+              <th>y (m)</th>
+              <th>vx (m/s)</th>
+              <th>vy (m/s)</th>
+              <th>ax (m/s²)</th>
+              <th>ay (m/s²)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTable"></tbody>
+        </table>
+      </div>
+      <div id="charts">
+        <div id="ptGraph" class="chart"></div>
+        <div id="vtGraph" class="chart"></div>
+        <div id="atGraph" class="chart"></div>
+      </div>
+    </div>
+
+    <div id="vectors" class="tab-content">
+      <p>Vector Addition simulation coming next...</p>
+    </div>
+
+    <div id="motion" class="tab-content">
+      <p>Motion Graphs simulation coming next...</p>
+    </div>
+  </div>
+
+  <script>
+    function showTab(id) {
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelector(`#${id}`).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    new p5(p => {
+      let x = 0, y = 0, vx = 0, vy = 0, g = 9.8 / 60, time = 0;
+      let launched = false;
+      const dataTable = document.getElementById("dataTable");
+      const xData = [], yData = [], tData = [], vyData = [], ayData = [];
+
+      p.setup = function () {
+        const canvas = p.createCanvas(1000, 500);
+        canvas.parent('projectileCanvas');
+        p.frameRate(60);
+        x = p.width / 6;
+        y = p.height - 30;
+      };
+
+      p.draw = function () {
+        p.background(200, 220, 255); // light sky blue
+
+        // ground and tick marks
+        p.fill(100);
+        p.rect(0, p.height - 20, p.width, 20);
+        for (let i = 0; i < p.width; i += 50) {
+          p.stroke(255);
+          p.line(i, p.height - 20, i, p.height - 30);
+        }
+
+        // draw projectile
+        p.fill('#1e3a8a');
+        p.ellipse(x, y, 20, 20);
+
+        // velocity vectors
+        if (launched) {
+          p.stroke('red');
+          p.line(x, y, x + vx * 10, y);
+          p.stroke('green');
+          p.line(x, y, x, y + vy * 10);
+          p.stroke('black');
+          p.line(x, y, x + vx * 10, y + vy * 10);
+        }
+
+        if (launched) {
+          x += vx;
+          vy += g;
+          y += vy;
+          time += 1 / 60;
+
+          const t = time.toFixed(2);
+          const px = ((x - p.width / 6) / 10).toFixed(2);
+          const py = ((p.height - y) / 10).toFixed(2);
+          const pvx = (vx * 60).toFixed(2);
+          const pvy = (vy * 60).toFixed(2);
+
+          const row = dataTable.insertRow();
+          row.insertCell().textContent = t;
+          row.insertCell().textContent = px;
+          row.insertCell().textContent = py;
+          row.insertCell().textContent = pvx;
+          row.insertCell().textContent = pvy;
+          row.insertCell().textContent = "0.00";
+          row.insertCell().textContent = "9.80";
+
+          tData.push(parseFloat(t));
+          xData.push(parseFloat(px));
+          yData.push(parseFloat(py));
+          vyData.push(parseFloat(pvy));
+          ayData.push(9.8);
+
+          Plotly.newPlot('ptGraph', [{x: tData, y: yData, mode: 'lines+markers', name: 'y(t)'}], {title: 'Position vs Time', xaxis:{title:'Time (s)'}, yaxis:{title:'Height (m)'}}, {displayModeBar: false});
+          Plotly.newPlot('vtGraph', [{x: tData, y: vyData, mode: 'lines+markers', name: 'vy(t)'}], {title: 'Velocity vs Time', xaxis:{title:'Time (s)'}, yaxis:{title:'Vy (m/s)'}}, {displayModeBar: false});
+          Plotly.newPlot('atGraph', [{x: tData, y: ayData, mode: 'lines', name: 'ay(t)'}], {title: 'Acceleration vs Time', xaxis:{title:'Time (s)'}, yaxis:{title:'Ay (m/s²)'}}, {displayModeBar: false});
+
+          if (y > p.height - 10 || x > p.width) {
+            launched = false;
+          }
+        }
+      };
+
+      window.resetProjectile = function () {
+        const speed = parseFloat(document.getElementById('speedInput').value);
+        const angleDeg = parseFloat(document.getElementById('angleInput').value);
+        const angleRad = angleDeg * (Math.PI / 180);
+
+        x = p.width / 6;
+        y = p.height - 30;
+        vx = speed * Math.cos(angleRad) / 10;
+        vy = -speed * Math.sin(angleRad) / 10;
+        launched = true;
+        time = 0;
+        dataTable.innerHTML = "";
+        xData.length = yData.length = tData.length = vyData.length = ayData.length = 0;
+        Plotly.purge('ptGraph');
+        Plotly.purge('vtGraph');
+        Plotly.purge('atGraph');
+      };
+    });
+  </script>
+</body>
+</html>
